@@ -60,7 +60,18 @@ saveBtn.addEventListener("click", () => {
 
 popoutBtn.addEventListener("click", () => popoutNote(noteCard));
     
-textArea.addEventListener("input", () => autosaveNotes());
+const channel = new BroadcastChannel(`note-${id}`);
+noteCard.channel = channel;
+
+channel.onmessage = event => {
+    textArea.value = event.data;
+    autosaveNotes();
+};
+
+textArea.addEventListener("input", () => {
+    autosaveNotes();
+    channel.postMessage(textArea.value);
+});
 
 deleteBtn.addEventListener("click", () => {
     deleteNote(noteCard);
@@ -72,7 +83,6 @@ deleteBtn.addEventListener("click", () => {
 
     if (isNew) { 
         autosaveNotes();
-        window.open("about:blank", "-blank", "width=400,height=400")
     }
 }
 
@@ -103,18 +113,22 @@ function saveToFile(content, filename = "note.txt") {
 }
 
 function deleteNote(noteCard) {
+    noteCard.channel.close();
+    if (noteCard.popup && !noteCard.popup.closed) {
+        noteCard.popup.close();
+    }
     noteCard.remove();
     autosaveNotes();
 }
 
 function loadNotes() {
     const saved = JSON.parse(localStorage.getItem("notes") || "[]");
-    saved.forEach((note, index) => {
-        createNote(index, note.content, note.x, note.y);
+    saved.forEach(note => {
+        createNote(note.id, note.content, note.x, note.y);
     });
 }
 
-addNoteBtn.addEventListener("click", () => createNote());
+addNoteBtn.addEventListener("click", () => createNote(undefined, "", 100, 200, true));
 window.onload = () => loadNotes();
 
 function makeDraggable(element, handle = element) {
@@ -139,15 +153,23 @@ function makeDraggable(element, handle = element) {
     });
 }
 
-function openNoteWindow() {
-    const popup = window.open("", "Note", "width=400,height=400, resizeable=yes");
+function popoutNote(noteCard) {
+    const id = noteCard.dataset.id;
+    const content = noteCard.querySelector("textarea").value;
+    const channelName = `note-${id}`;
+    const popup = window.open("", channelName, "width=400,height=400,resizable=yes");
     if (!popup) return;
+    noteCard.popup = popup;
 
+    const safeContent = JSON.stringify(content).replace(/</g, "\\u003c");
+    const safeChannel = JSON.stringify(channelName);
+
+    popup.document.open();
     popup.document.write(`
         <!DOCTYPE html>
         <html>
         <head>
-            <title>New Note</title>
+            <title>Note</title>
             <style>
                 body { background: #121212; color: #efefef; font-family: monospace; padding: 10px; margin: 0; }
                 textarea { width: 100%; height: 90vh; background: transparent; color: #efefef; border: none; outline: none; resize: none; font-size: 1rem; }
@@ -157,12 +179,17 @@ function openNoteWindow() {
             <textarea id="popupNote" placeholder="Type note here..."></textarea>
             <script>
                 const ta = document.getElementById('popupNote');
-                ta.value = localStorage.getItem('transient_note') || '';
+                const channel = new BroadcastChannel(${safeChannel});
+                ta.value = ${safeContent};
                 ta.addEventListener('input', () => {
-                    localStorage.setItem('transient_note', ta.value);
+                    channel.postMessage(ta.value);
                 });
+                channel.onmessage = event => {
+                    ta.value = event.data;
+                };
             </script>
         </body>
         </html>
     `);
+    popup.document.close();
 }
