@@ -169,14 +169,53 @@ function popoutNote(noteCard) {
         <!DOCTYPE html>
         <html>
         <head>
-            <title>Note</title>
+            <title>plekko</title>
+            <link rel="preconnect" href="https://fonts.googleapis.com">
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+            <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
             <style>
-                body { background: #121212; color: #efefef; font-family: monospace; padding: 10px; margin: 0; }
-                textarea { width: 100%; height: 90vh; background: transparent; color: #efefef; border: none; outline: none; resize: none; font-size: 1rem; }
+                * { box-sizing: border-box; }
+                html, body { height: 100%; margin: 0; }
+                body {
+                    display: flex;
+                    flex-direction: column;
+                    background: #121212;
+                    color: #efefef;
+                    font-family: "Space Mono", monospace;
+                }
+                .bar {
+                    padding: 0.5rem 0.75rem;
+                    background: #1a1a1a;
+                    border-bottom: 1px solid #3f3f46;
+                    color: #818cf8;
+                    font-size: 0.75rem;
+                    letter-spacing: 0.1em;
+                    user-select: none;
+                }
+                textarea {
+                    flex: 1;
+                    width: 100%;
+                    padding: 0.75rem;
+                    background: transparent;
+                    color: #efefef;
+                    border: none;
+                    outline: none;
+                    resize: none;
+                    font-family: inherit;
+                    font-size: 0.9rem;
+                    line-height: 1.5;
+                    caret-color: #818cf8;
+                }
+                textarea::placeholder { color: #52525b; }
+                textarea::selection { background: #818cf8; color: #121212; }
+                textarea::-webkit-scrollbar { width: 8px; }
+                textarea::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 4px; }
+                textarea { scrollbar-width: thin; scrollbar-color: #3f3f46 transparent; }
             </style>
         </head>
         <body>
-            <textarea id="popupNote" placeholder="Type note here..."></textarea>
+            <div class="bar">plekko</div>
+            <textarea id="popupNote" placeholder="start typing..."></textarea>
             <script>
                 const ta = document.getElementById('popupNote');
                 const channel = new BroadcastChannel(${safeChannel});
